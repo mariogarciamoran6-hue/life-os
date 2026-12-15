@@ -23,7 +23,7 @@ interface TabDef {
 const col = (kind: string): TabDef => ({ id: kind, label: COLLECTION_MAP[kind].label, render: () => <CollectionView kind={kind} /> });
 const goals = (pillar: PillarId, label = 'Objetivos'): TabDef => ({ id: 'objetivos', label, render: () => <PillarGoals pillar={pillar} label={label} /> });
 
-const TABS: Record<PillarId, TabDef[]> = {
+const BASE_TABS: Record<PillarId, TabDef[]> = {
   vision: [
     {
       id: 'mi-vision',
@@ -90,6 +90,9 @@ const TABS: Record<PillarId, TabDef[]> = {
   ],
   experiencias: [col('suenos'), col('viajes'), col('experiencias'), col('lugares'), col('vivienda'), col('compras'), col('antes-de'), { id: 'estilo', label: 'Estilo de vida', render: () => <DocEditor id="experiencias.estilo" rows={8} /> }, goals('experiencias')],
 };
+
+// Cada pilar termina con su lista de notas (destino de la captura rápida).
+const TABS = Object.fromEntries(Object.entries(BASE_TABS).map(([p, tabs]) => [p, [...tabs, col(`notas-${p}`)]])) as Record<PillarId, TabDef[]>;
 
 export function PillarPage() {
   const { id } = useParams();

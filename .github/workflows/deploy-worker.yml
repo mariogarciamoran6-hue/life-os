@@ -1,0 +1,49 @@
+name: Desplegar servidor (Cloudflare Worker)
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'src/lib/classify.ts', '.github/workflows/deploy-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      LIFEOS_TOKEN: ${{ secrets.LIFEOS_TOKEN }}
+    steps:
+      - name: Comprobar configuración
+        id: check
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Faltan los secretos CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID. No se despliega el servidor."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 22
+      - name: Instalar
+        if: steps.check.outputs.skip != 'true'
+        working-directory: worker
+        run: npm ci
+      - name: Desplegar
+        if: steps.check.outputs.skip != 'true'
+        working-directory: worker
+        run: npx wrangler deploy
+      - name: Guardar el token de acceso como secreto del Worker
+        if: steps.check.outputs.skip != 'true'
+        working-directory: worker
+        run: |
+          if [ -z "$LIFEOS_TOKEN" ]; then
+            echo "::warning::Falta el secreto LIFEOS_TOKEN: el servidor rechazará las peticiones hasta que lo añadas y vuelvas a ejecutar este flujo."
+          else
+            printf '%s' "$LIFEOS_TOKEN" | npx wrangler secret put LIFEOS_TOKEN
+          fi

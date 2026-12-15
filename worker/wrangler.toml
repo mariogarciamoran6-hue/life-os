@@ -1,0 +1,27 @@
+# Servidor de LIFE OS (Cloudflare Workers, plan gratuito).
+# - Recibe capturas desde Atajos de Apple y las guarda en una bandeja temporal (Durable Object con SQLite).
+# - Transcribe audio (Whisper) y analiza el diario (modelo de texto) con Workers AI.
+# El token de acceso NO está aquí: es el secreto LIFEOS_TOKEN (wrangler secret put LIFEOS_TOKEN).
+name = "life-os-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://mariogarciamoran6-hue.github.io,http://localhost:5173,http://localhost:4173"
+TRANSCRIBE_MODEL = "@cf/openai/whisper-large-v3-turbo"
+ANALYSIS_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "INBOX"
+class_name = "Inbox"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Inbox"]
+
+[observability]
+enabled = false

@@ -192,3 +192,98 @@ export interface Snapshot {
   size: number;
   data: string; // JSON de la copia
 }
+
+// ---------------- v2: captura rápida y diario ----------------
+
+export type CaptureKind =
+  | 'tarea'
+  | 'objetivo'
+  | 'idea'
+  | 'nota'
+  | 'reflexion'
+  | 'aprendizaje'
+  | 'gasto'
+  | 'ingreso'
+  | 'experiencia'
+  | 'entreno'
+  | 'cambio-objetivo';
+
+export interface Capture extends Base {
+  text: string;
+  source: 'atajo' | 'app' | 'diario';
+  receivedAt: string; // ISO (cuando llegó al servidor o se escribió)
+  status: 'pendiente' | 'guardada' | 'descartada';
+  /** propuesta de clasificación (editable antes de guardar) */
+  kind: CaptureKind;
+  pillar: PillarId;
+  confidence: number; // 0-1
+  amount?: number;
+  date?: string;
+  /** a dónde se guardó (tabla:id) */
+  savedTo?: string;
+}
+
+export interface EvidenceItem {
+  text: string;
+  evidence?: string; // cita literal de la transcripción
+  pillar?: PillarId;
+}
+
+export type ProposalType = 'tarea' | 'objetivo' | 'idea' | 'gasto' | 'ingreso' | 'entreno' | 'habito' | 'aprendizaje' | 'experiencia';
+
+export interface Proposal {
+  id: string;
+  type: ProposalType;
+  text: string;
+  pillar: PillarId;
+  amount?: number;
+  evidence?: string;
+  status: 'pendiente' | 'aplicada' | 'descartada';
+  savedTo?: string;
+}
+
+export interface TomorrowItem {
+  id: string;
+  text: string;
+  pillar: PillarId;
+  time: string;
+  reason?: string;
+  status: 'pendiente' | 'planificada' | 'descartada';
+  taskId?: string;
+}
+
+export interface DayAnalysis {
+  source: 'ia' | 'local';
+  model?: string;
+  createdAt: string;
+  summary: string;
+  achievements: EvidenceItem[];
+  improvements: EvidenceItem[];
+  learnings: EvidenceItem[];
+  pillarsWorked: { pillar: PillarId; note: string; evidence?: string }[];
+  proposals: Proposal[];
+  tomorrow: TomorrowItem[];
+  reflection: string;
+  /** elementos descartados por no encontrarse en la transcripción */
+  discarded: number;
+}
+
+export interface JournalEntry extends Base {
+  date: string; // YYYY-MM-DD (día que se describe)
+  title: string;
+  transcript: string; // texto original (transcripción o escrito)
+  source: 'audio' | 'texto' | 'atajo';
+  audioId?: string;
+  durationSec?: number;
+  analysis?: DayAnalysis;
+  pillars: PillarId[];
+  status: 'borrador' | 'guardada';
+}
+
+export interface AudioClip {
+  id: string;
+  blob: Blob;
+  mime: string;
+  durationSec: number;
+  createdAt: string;
+}

@@ -87,6 +87,11 @@ export const COLLECTIONS: CollectionDef[] = [
   { kind: 'vivienda', pillar: 'experiencias', label: 'Vivienda', singular: 'objetivo de vivienda', hint: 'Cómo quieres vivir y qué necesitas para ello.', view: 'list', doneStatuses: ['Conseguido'], fields: [T('Objetivo'), STATUS(['Pendiente', 'En progreso', 'Conseguido']), PROGRESS, { key: 'number', label: 'Coste estimado', type: 'number', min: 0, suffix: '€' }, BODY()] },
   { kind: 'compras', pillar: 'experiencias', label: 'Compras importantes', singular: 'compra', hint: 'Compras planificadas y cuánto llevas ahorrado.', view: 'list', doneStatuses: ['Comprado'], fields: [T('Compra'), { key: 'number', label: 'Precio', type: 'number', min: 0, suffix: '€' }, { key: 'number2', label: 'Ahorrado', type: 'number', min: 0, suffix: '€' }, DATE('Fecha objetivo'), STATUS(['Pendiente', 'Ahorrando', 'Comprado'])] },
   { kind: 'antes-de', pillar: 'experiencias', label: 'Antes de cumplir…', singular: 'meta por edad', hint: 'Cosas que quieres hacer antes de ciertas edades.', view: 'list', sort: 'number-asc', doneStatuses: ['Hecho'], fields: [T('Qué quiero hacer'), { key: 'number', label: 'Antes de los', type: 'number', min: 1, suffix: 'años' }, STATUS(['Pendiente', 'Hecho']), BODY()] },
+
+  // ---------- NOTAS (una por pilar; destino de la captura rápida) ----------
+  ...(['vision', 'trabajo', 'finanzas', 'formacion', 'salud', 'personal', 'relaciones', 'experiencias'] as PillarId[]).map(
+    (pillar): CollectionDef => ({ kind: `notas-${pillar}`, pillar, label: 'Notas', singular: 'nota', hint: 'Notas e ideas sueltas, también las que envías desde el atajo del iPhone.', view: 'list', sort: 'date-desc', fields: [T('Nota'), DATE(), BODY('Detalle')] }),
+  ),
 ];
 
 export const COLLECTION_MAP = Object.fromEntries(COLLECTIONS.map((c) => [c.kind, c])) as Record<string, CollectionDef>;

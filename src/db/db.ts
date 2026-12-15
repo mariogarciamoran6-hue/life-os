@@ -14,6 +14,9 @@ import type {
   Snapshot,
   Task,
   Transaction,
+  Capture,
+  JournalEntry,
+  AudioClip,
 } from './types';
 
 export class LifeOSDB extends Dexie {
@@ -31,6 +34,9 @@ export class LifeOSDB extends Dexie {
   reviews!: Table<Review, string>;
   settings!: Table<Setting, string>;
   snapshots!: Table<Snapshot, string>;
+  captures!: Table<Capture, string>;
+  journal!: Table<JournalEntry, string>;
+  audio!: Table<AudioClip, string>;
 
   constructor(name = 'lifeos') {
     super(name);
@@ -50,6 +56,12 @@ export class LifeOSDB extends Dexie {
       reviews: 'id, type, period, &[type+period]',
       settings: 'key',
       snapshots: 'id, createdAt',
+    });
+    // Versión 2: captura rápida (bandeja de entrada), diario y audios.
+    this.version(2).stores({
+      captures: 'id, status, receivedAt',
+      journal: 'id, date, status',
+      audio: 'id, createdAt',
     });
   }
 }
@@ -71,6 +83,9 @@ export const DATA_TABLES = [
   'docs',
   'reviews',
   'settings',
+  'captures',
+  'journal',
 ] as const;
+// Los audios (tabla audio) no se incluyen en el JSON: son binarios y pueden ocupar mucho.
 
 export type DataTable = (typeof DATA_TABLES)[number];
