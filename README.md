@@ -38,3 +38,16 @@ Cada push a `main` ejecuta las pruebas y publica la app en GitHub Pages.
 
 ## Copias de seguridad
 Ajustes → **Exportar JSON** / **Importar copia**. Además, la app guarda copias internas automáticas (una al día y antes de cada importación) que se pueden restaurar.
+
+## Versión 2: captura rápida y diario
+
+- **Bandeja de entrada** (`#/bandeja`): lo que envías desde el atajo del iPhone o escribes en la app llega aquí con una propuesta de tipo y pilar. Nada se guarda en los apartados hasta que lo confirmas.
+- **Diario** (`#/diario`): grabar (con pausa y reanudación), escribir o subir un audio; transcripción, análisis (A–G), propuestas para llevar a otros apartados y «Mañana quiero conseguir» para el planificador.
+- **Evolución** (`#/evolucion`): resúmenes por semana, mes y año, y preguntas respondidas solo con tus datos.
+- **Atajos** (`#/atajos`): guía paso a paso para los atajos «LIFE OS» y «Diario de voz».
+
+### Servidor (opcional)
+
+`worker/` contiene un Cloudflare Worker (plan gratuito) que recibe las capturas, guarda temporalmente la bandeja (Durable Object con SQLite), transcribe con Whisper y analiza con Llama 3.3 en Cloudflare Workers AI. Se despliega solo con GitHub Actions cuando existen los secretos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` y `LIFEOS_TOKEN`. Ninguna clave está en el código.
+
+El análisis con IA se verifica en el dispositivo: cada logro, mejora, aprendizaje, pilar o acción debe traer una cita literal de lo que contaste; lo que no aparece en tu texto se descarta.

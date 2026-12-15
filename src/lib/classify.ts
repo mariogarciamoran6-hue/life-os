@@ -80,7 +80,7 @@ const TASK = ['tengo que', 'hay que', 'recordar', 'recuerdame', 'no olvidar', 'n
 const IDEA = ['idea', 'se me ha ocurrido', 'se me ocurre', 'y si ', 'podria hacer', 'podriamos', 'estaria bien', 'una app', 'un negocio de'];
 const LEARN = ['he aprendido', 'aprendi', 'me he dado cuenta', 'leccion', 'descubri', 'he descubierto', 'ahora entiendo'];
 const REFLECT = ['siento', 'me siento', 'pienso que', 'creo que', 'reflexion', 'me preocupa', 'estoy agradecido', 'me ha hecho pensar'];
-const SPEND = ['he gastado', 'gaste', 'he pagado', 'pague', 'me ha costado', 'compre', 'he comprado', 'gasto de'];
+const SPEND = ['he gastado', 'gaste', 'he pagado', 'pague', 'compre', 'he comprado', 'gasto de'];
 const EARN = ['he cobrado', 'cobre', 'me han pagado', 'he ingresado', 'ingreso de', 'he ganado', 'he vendido', 'venta de'];
 const TRAIN = ['he entrenado', 'entrene', 'he corrido', 'corri ', 'he hecho pesas', 'gimnasio', 'entrenamiento', 'he nadado', 'partido de', 'mi marca', 'nueva marca', 'record personal'];
 const EXPERIENCE = ['hoy he estado en', 'hemos ido', 'he ido a', 'he visitado', 'fuimos a', 'he conocido', 'concierto', 'viaje a'];
@@ -112,7 +112,7 @@ export function classify(raw: string): Classification {
 
   if (forced) set(forced, 0.95, 'Has indicado el tipo al principio del texto.');
   else if (has(t, GOAL_CHANGE)) set('cambio-objetivo', 0.7, 'Hablas de modificar un objetivo existente.');
-  else if (has(t, SPEND) || (amount && has(t, ['gasto', 'pagar', 'factura', 'compra']) && !has(t, GOAL))) set('gasto', 0.8, 'Mencionas un pago o gasto con importe.');
+  else if (has(t, SPEND) || (amount && has(t, ['gasto', 'pagar', 'factura', 'compra', 'costado', 'cuesta', 'costo']) && !has(t, GOAL))) set('gasto', 0.8, 'Mencionas un pago o gasto con importe.');
   else if (has(t, EARN)) set('ingreso', 0.8, 'Mencionas un cobro o ingreso.');
   else if (has(t, GOAL)) set('objetivo', 0.6, 'Expresas algo que quieres conseguir. Confirma si es un objetivo o solo una intención.');
   else if (has(t, IDEA)) set('idea', 0.7, 'Describes una idea.');

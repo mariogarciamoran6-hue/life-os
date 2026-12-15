@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, CalendarDays, CheckSquare, ClipboardList, Flame, Home, LayoutGrid, MoreHorizontal, Plus, Receipt, Settings, Target, CalendarPlus, NotebookPen, ChevronLeft } from 'lucide-react';
+import { BookHeart, Inbox, TrendingUp, BarChart3, CalendarDays, CheckSquare, ClipboardList, Flame, Home, LayoutGrid, MoreHorizontal, Plus, Receipt, Settings, Target, CalendarPlus, NotebookPen, ChevronLeft } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 import { PILLARS } from '../lib/pillars';
 import { useEditor } from './forms';
 import { cx, Sheet } from './ui';
@@ -13,6 +15,9 @@ const MAIN = [
 ];
 
 const MORE = [
+  { to: '/diario', label: 'Diario', icon: BookHeart, end: false },
+  { to: '/bandeja', label: 'Bandeja', icon: Inbox, end: false },
+  { to: '/evolucion', label: 'Evolución', icon: TrendingUp, end: false },
   { to: '/habitos', label: 'Hábitos', icon: Flame, end: false },
   { to: '/revisiones', label: 'Revisiones', icon: ClipboardList, end: false },
   { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3, end: false },
@@ -26,9 +31,12 @@ export function Layout() {
   const nav = useNavigate();
   const open = useEditor();
   const moreActive = MORE.some((m) => loc.pathname.startsWith(m.to));
-  const hideFab = /^\/revisiones\/.+/.test(loc.pathname);
+  const hideFab = /^\/(revisiones\/.+|diario\/.+)/.test(loc.pathname);
+  const pendingInbox = useLiveQuery(() => db.captures.where('status').equals('pendiente').count(), []) ?? 0;
 
   const quick = [
+    { label: 'Grabar mi día', icon: BookHeart, run: () => nav('/diario/nuevo?modo=grabar') },
+    { label: 'Captura rápida', icon: Inbox, run: () => nav('/bandeja') },
     { label: 'Tarea', icon: CheckSquare, run: () => open({ type: 'task' }) },
     { label: 'Objetivo', icon: Target, run: () => open({ type: 'goal' }) },
     { label: 'Hábito', icon: Flame, run: () => open({ type: 'habit' }) },
@@ -49,6 +57,7 @@ export function Layout() {
           {[...MAIN, ...MORE].map((m) => (
             <SideLink key={m.to} to={m.to} end={m.end} icon={<m.icon size={18} />}>
               {m.label}
+              {m.to === '/bandeja' && pendingInbox > 0 && <Badge n={pendingInbox} />}
             </SideLink>
           ))}
           <p className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Pilares</p>
@@ -91,7 +100,10 @@ export function Layout() {
             </NavLink>
           ))}
           <button onClick={() => setMore(true)} className={cx('flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium', moreActive ? 'text-accent' : 'text-ink-400')}>
-            <MoreHorizontal size={22} />
+            <span className="relative">
+              <MoreHorizontal size={22} />
+              {pendingInbox > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-red-500" />}
+            </span>
             Más
           </button>
         </div>
@@ -110,6 +122,7 @@ export function Layout() {
             >
               <m.icon size={20} className="text-accent" />
               {m.label}
+              {m.to === '/bandeja' && pendingInbox > 0 && <Badge n={pendingInbox} />}
             </button>
           ))}
         </div>
@@ -134,6 +147,10 @@ export function Layout() {
       </Sheet>
     </div>
   );
+}
+
+function Badge({ n }: { n: number }) {
+  return <span className="ml-auto rounded-full bg-red-500 px-1.5 text-[11px] font-semibold leading-[18px] text-white">{n}</span>;
 }
 
 function SideLink({ to, end, icon, children }: { to: string; end?: boolean; icon: ReactNode; children: ReactNode }) {

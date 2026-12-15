@@ -7,6 +7,8 @@ describe('clasificador de capturas', () => {
     ['Se me ha ocurrido una idea para mejorar mi negocio', 'idea', 'trabajo'],
     ['Hoy he conseguido mejorar mi marca personal en el entrenamiento', 'entreno', 'salud'],
     ['He gastado 45,90 € en la compra del súper', 'gasto', 'finanzas'],
+    ['Me ha costado 30 euros el taxi', 'gasto', 'finanzas'],
+    ['Me ha costado mucho concentrarme hoy', 'nota', 'personal'],
     ['Me han pagado 600 euros por el proyecto web', 'ingreso', 'finanzas'],
     ['Tengo que llamar a mi madre mañana', 'tarea', 'relaciones'],
     ['He aprendido que dormir poco me hace rendir peor', 'aprendizaje', 'salud'],

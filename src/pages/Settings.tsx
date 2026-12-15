@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Database, Download, HardDrive, History, Moon, Shield, Smartphone, Sparkles, Sun, Trash2, Upload, Monitor } from 'lucide-react';
 import { db } from '../db/db';
 import { PageHeader } from '../components/Layout';
+import { ServerSettings } from '../components/ServerSettings';
 import { Button, Card, cx, Field, Input, SectionTitle, Sheet, useUI } from '../components/ui';
 import { useSettings } from '../hooks/useSettings';
 import { backupFilename, BackupError, buildBackup, countRows, createSnapshot, parseBackup, restoreBackup, shareOrDownload, wipeAll, type BackupFile } from '../lib/backup';
@@ -222,6 +223,8 @@ export function SettingsPage() {
       </Card>
 
       <InstallCard />
+
+      <ServerSettings />
 
       <SectionTitle>Datos de ejemplo</SectionTitle>
       <Card className="space-y-3">

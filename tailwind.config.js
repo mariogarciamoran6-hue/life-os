@@ -18,11 +18,13 @@ export default {
         fadeUp: { '0%': { opacity: 0, transform: 'translateY(6px)' }, '100%': { opacity: 1, transform: 'none' } },
         sheetUp: { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'none' } },
         fadeIn: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+        breathe: { '0%,100%': { transform: 'scale(1)', opacity: 0.55 }, '50%': { transform: 'scale(1.12)', opacity: 0.15 } },
       },
       animation: {
         fadeUp: 'fadeUp .28s ease-out both',
         sheetUp: 'sheetUp .28s cubic-bezier(.2,.8,.2,1) both',
         fadeIn: 'fadeIn .2s ease-out both',
+        breathe: 'breathe 3.2s ease-in-out infinite',
       },
     },
   },

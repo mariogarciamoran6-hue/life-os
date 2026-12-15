@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarClock, ChevronRight, Flame, Info, Plus, Sparkles, Star, Target } from 'lucide-react';
+import { BookHeart, Inbox, CalendarClock, ChevronRight, Flame, Info, Plus, Sparkles, Star, Target } from 'lucide-react';
 import { db } from '../db/db';
 import { HabitRow, sortTasks, TaskList } from '../components/items';
 import { useEditor } from '../components/forms';
@@ -121,6 +121,7 @@ export function Dashboard() {
 
       <SectionTitle>Hoy</SectionTitle>
       <div className="space-y-3">
+        <DiaryStrip />
         <TopThree tasks={tasks} />
         <Card className="!py-2">
           <div className="flex items-center justify-between pt-1">
@@ -313,5 +314,29 @@ function IndexExplain({ onClose }: { onClose: () => void }) {
         </p>
       </div>
     </Sheet>
+  );
+}
+
+function DiaryStrip() {
+  const nav = useNavigate();
+  const entry = useLiveQuery(() => db.journal.where('date').equals(today()).first(), []);
+  const inbox = useLiveQuery(() => db.captures.where('status').equals('pendiente').count(), []) ?? 0;
+  return (
+    <div className="grid grid-cols-[1fr_auto] gap-2">
+      <Card as="button" onClick={() => nav(entry ? `/diario/${entry.id}` : '/diario/nuevo?modo=grabar')} className="flex items-center gap-3 !py-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
+          <BookHeart size={20} />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-medium">{entry ? (entry.status === 'guardada' ? 'Diario de hoy guardado' : 'Diario de hoy por revisar') : 'Grabar mi día'}</span>
+          <span className="block truncate text-xs text-ink-400">{entry ? entry.title || 'Abrir entrada' : 'Cuéntalo en voz alta o escríbelo'}</span>
+        </span>
+      </Card>
+      <Card as="button" onClick={() => nav('/bandeja')} className="relative flex w-auto flex-col items-center justify-center gap-0.5 !px-4 !py-3">
+        <Inbox size={20} className="text-ink-400" />
+        <span className="text-[11px] text-ink-400">Bandeja</span>
+        {inbox > 0 && <span className="absolute right-2 top-2 rounded-full bg-red-500 px-1.5 text-[11px] font-semibold leading-[18px] text-white">{inbox}</span>}
+      </Card>
+    </div>
   );
 }

@@ -16,6 +16,10 @@ import { ProjectDetail } from './pages/Projects';
 import { ReviewEditor, ReviewsPage } from './pages/Reviews';
 import { SettingsPage } from './pages/Settings';
 import { StatsPage } from './pages/Stats';
+import { DiaryEntryPage, DiaryNewPage, DiaryPage } from './pages/Diary';
+import { EvolutionPage } from './pages/Evolution';
+import { InboxPage } from './pages/Inbox';
+import { ShortcutsPage } from './pages/Shortcuts';
 import { useOnline } from './hooks/useOnline';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -62,6 +66,12 @@ const router = createHashRouter([
       { path: 'revisiones/:type/:period', element: <ReviewEditor /> },
       { path: 'estadisticas', element: <StatsPage /> },
       { path: 'ajustes', element: <SettingsPage /> },
+      { path: 'diario', element: <DiaryPage /> },
+      { path: 'diario/nuevo', element: <DiaryNewPage /> },
+      { path: 'diario/:id', element: <DiaryEntryPage /> },
+      { path: 'evolucion', element: <EvolutionPage /> },
+      { path: 'bandeja', element: <InboxPage /> },
+      { path: 'atajos', element: <ShortcutsPage /> },
       { path: '*', element: <Empty title="Página no encontrada" /> },
     ],
   },

@@ -73,10 +73,16 @@ export async function restoreBackup(b: BackupFile, mode: 'replace' | 'merge'): P
 }
 
 export async function wipeAll(): Promise<void> {
-  await db.transaction('rw', [...DATA_TABLES.map((t) => db.table(t)), db.snapshots], async () => {
+  await db.transaction('rw', [...DATA_TABLES.map((t) => db.table(t)), db.snapshots, db.audio], async () => {
     for (const t of DATA_TABLES) await db.table(t).clear();
     await db.snapshots.clear();
+    await db.audio.clear();
   });
+  try {
+    localStorage.removeItem('lifeos-server');
+  } catch {
+    /* sin almacenamiento local */
+  }
 }
 
 // ------------- Instantáneas automáticas (copias internas) -------------
