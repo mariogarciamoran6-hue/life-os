@@ -21,6 +21,10 @@ import { EvolutionPage } from './pages/Evolution';
 import { InboxPage } from './pages/Inbox';
 import { ShortcutsPage } from './pages/Shortcuts';
 import { useOnline } from './hooks/useOnline';
+import { useReminderSync } from './hooks/useReminderSync';
+import { useViewport } from './hooks/useViewport';
+import { TaskPage } from './pages/TaskPage';
+import { AssistantPage } from './pages/Assistant';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -72,6 +76,8 @@ const router = createHashRouter([
       { path: 'evolucion', element: <EvolutionPage /> },
       { path: 'bandeja', element: <InboxPage /> },
       { path: 'atajos', element: <ShortcutsPage /> },
+      { path: 'tarea/:id', element: <TaskPage /> },
+      { path: 'asistente', element: <AssistantPage /> },
       { path: '*', element: <Empty title="Página no encontrada" /> },
     ],
   },
@@ -91,7 +97,7 @@ function UpdateBanner() {
   return (
     <>
       {needRefresh && (
-        <div className="fixed inset-x-3 z-40 mx-auto flex max-w-md animate-fadeUp items-center gap-3 rounded-2xl bg-ink-900 p-3 pl-4 text-sm text-white shadow-xl dark:bg-white dark:text-ink-900" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 84px)' }}>
+        <div className="hide-on-kb fixed inset-x-3 z-40 mx-auto flex max-w-md animate-fadeUp items-center gap-3 rounded-2xl bg-ink-900 p-3 pl-4 text-sm text-white shadow-xl dark:bg-white dark:text-ink-900" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 84px)' }}>
           <RefreshCw size={16} />
           <span className="flex-1">Hay una nueva versión de LIFE OS.</span>
           <Button size="sm" onClick={() => updateServiceWorker(true)}>
@@ -110,6 +116,8 @@ function UpdateBanner() {
 
 function Shell() {
   const s = useSettings();
+  useReminderSync();
+  useViewport();
   useApplyTheme(s.theme);
   useEffect(() => {
     // Copia interna diaria y petición de almacenamiento persistente (si el navegador lo permite).

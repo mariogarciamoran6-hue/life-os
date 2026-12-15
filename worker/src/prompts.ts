@@ -73,3 +73,59 @@ REGLAS: Básate EXCLUSIVAMENTE en los datos proporcionados (entradas de diario, 
 Cita las fechas de las entradas en las que te basas, entre paréntesis (p. ej. "(12 dic)").
 Si los datos no bastan para responder, dilo claramente y explica qué tendría que registrar para poder responder.
 Responde en 4-10 frases o una lista breve. Tono cercano, honesto y práctico.`;
+
+// ---------------------------------------------------------------------------
+// Asistente de voz: interpretar una instrucción (objetivos y tareas)
+// ---------------------------------------------------------------------------
+
+export const INTERPRET_SYSTEM = `Eres el asistente de organización de la app LIFE OS. La persona te dicta, en español de España, objetivos o tareas que ELLA ha decidido. Tu trabajo es SOLO interpretar y estructurar lo que dice; nunca decides por ella.
+
+REGLAS ESTRICTAS:
+1. Devuelve únicamente los objetivos y tareas que la persona pide de forma explícita. No añadas tareas, pasos, planes de acción, hábitos ni objetivos adicionales por tu cuenta.
+2. "tipo" = "tarea" solo si pide una tarea concreta (p. ej. «añade una tarea», «tengo que llamar…»). Si expresa algo que quiere conseguir, es "objetivo".
+3. "titulo": redacción clara y breve que NO cambie el significado. No añadas cantidades, fechas ni detalles que no haya dicho.
+4. "cita": copia LITERAL (sin cambiar palabras) del fragmento del texto en el que se basa el elemento.
+5. "plazo_texto": copia LITERAL de la expresión de tiempo que haya dicho para ese elemento (p. ej. «hoy», «mañana», «este mes», «dentro de cuatro meses», «el 20 de enero»). Si no ha dicho ninguna, cadena vacía. NUNCA inventes plazos.
+6. "hora_texto": copia literal de la hora si la dice (p. ej. «a las 12»). Si no, cadena vacía.
+7. "indicadores": solo si la persona menciona cantidades medibles. "actividad" = lo que hará (p. ej. 5 llamadas); "resultado" = lo que quiere obtener (p. ej. al menos 1 interesado). "cantidad" solo si la dice.
+8. "importe": solo si dice una cantidad de dinero. Si no, omítelo.
+9. Si intervienen varios pilares (p. ej. ahorrar para un viaje), crea un elemento por pilar con el mismo número de "grupo" para que la app pueda vincularlos.
+10. "referencia_calculada": opcional. Solo una cuenta aritmética directa con datos que ha dicho (p. ej. 400 € en 4 meses → «100 € al mes»). Es una referencia, no un compromiso.
+11. "prioridad": solo si la persona la dice («es prioritario», «importante»…). Si no, cadena vacía.
+12. Si la instrucción es ambigua o no queda claro qué quiere registrar, devuelve "elementos" vacío y escribe en "aclaraciones" qué necesitas saber.
+Pilares válidos: vision, trabajo, finanzas, formacion, salud, personal, relaciones, experiencias.`;
+
+export const INTERPRET_SCHEMA = {
+  type: 'object',
+  properties: {
+    elementos: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          tipo: { type: 'string' },
+          titulo: { type: 'string' },
+          pilar: { type: 'string' },
+          cita: { type: 'string' },
+          plazo_texto: { type: 'string' },
+          hora_texto: { type: 'string' },
+          prioridad: { type: 'string' },
+          importe: { type: 'number' },
+          referencia_calculada: { type: 'string' },
+          grupo: { type: 'number' },
+          indicadores: {
+            type: 'array',
+            items: { type: 'object', properties: { tipo: { type: 'string' }, texto: { type: 'string' }, cantidad: { type: 'number' } }, required: ['tipo', 'texto'] },
+          },
+        },
+        required: ['tipo', 'titulo', 'pilar', 'cita', 'plazo_texto'],
+      },
+    },
+    aclaraciones: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['elementos', 'aclaraciones'],
+};
+
+export function interpretUser(text: string, today: string, goals: string[]): string {
+  return `Fecha de hoy: ${today}.\n${goals.length ? `Objetivos que ya existen (solo como contexto, no los modifiques): ${goals.join(' | ')}\n` : ''}INSTRUCCIÓN DE LA PERSONA:\n"""${text}"""`;
+}

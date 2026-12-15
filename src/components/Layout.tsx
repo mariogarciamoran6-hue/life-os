@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookHeart, Inbox, TrendingUp, BarChart3, CalendarDays, CheckSquare, ClipboardList, Flame, Home, LayoutGrid, MoreHorizontal, Plus, Receipt, Settings, Target, CalendarPlus, NotebookPen, ChevronLeft } from 'lucide-react';
+import { Mic, BookHeart, Inbox, TrendingUp, BarChart3, CalendarDays, CheckSquare, ClipboardList, Flame, Home, LayoutGrid, MoreHorizontal, Plus, Receipt, Settings, Target, CalendarPlus, NotebookPen, ChevronLeft } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { PILLARS } from '../lib/pillars';
@@ -11,10 +11,12 @@ const MAIN = [
   { to: '/', label: 'Inicio', icon: Home, end: true },
   { to: '/planificador', label: 'Plan', icon: CalendarDays, end: false },
   { to: '/objetivos', label: 'Objetivos', icon: Target, end: false },
-  { to: '/pilares', label: 'Pilares', icon: LayoutGrid, end: false },
 ];
+const PILLARS_LINK = { to: '/pilares', label: 'Pilares', icon: LayoutGrid, end: false };
+const ASSISTANT_LINK = { to: '/asistente', label: 'Asistente de voz', icon: Mic, end: false };
 
 const MORE = [
+  PILLARS_LINK,
   { to: '/diario', label: 'Diario', icon: BookHeart, end: false },
   { to: '/bandeja', label: 'Bandeja', icon: Inbox, end: false },
   { to: '/evolucion', label: 'Evolución', icon: TrendingUp, end: false },
@@ -31,7 +33,7 @@ export function Layout() {
   const nav = useNavigate();
   const open = useEditor();
   const moreActive = MORE.some((m) => loc.pathname.startsWith(m.to));
-  const hideFab = /^\/(revisiones\/.+|diario\/.+)/.test(loc.pathname);
+  const hideFab = /^\/(revisiones\/.+|diario\/.+|asistente)/.test(loc.pathname);
   const pendingInbox = useLiveQuery(() => db.captures.where('status').equals('pendiente').count(), []) ?? 0;
 
   const quick = [
@@ -54,7 +56,7 @@ export function Layout() {
           <span className="text-[17px] font-semibold tracking-tight">LIFE OS</span>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto">
-          {[...MAIN, ...MORE].map((m) => (
+          {[...MAIN, ASSISTANT_LINK, ...MORE].map((m) => (
             <SideLink key={m.to} to={m.to} end={m.end} icon={<m.icon size={18} />}>
               {m.label}
               {m.to === '/bandeja' && pendingInbox > 0 && <Badge n={pendingInbox} />}
@@ -83,7 +85,7 @@ export function Layout() {
       <button
         onClick={() => setAdd(true)}
         aria-label="Añadir"
-        className="fixed right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 transition active:scale-95 lg:hidden"
+        className="hide-on-kb fixed right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 transition active:scale-95 lg:hidden"
         style={{ bottom: 'calc(env(safe-area-inset-bottom) + 76px)' }}
       >
         <Plus size={26} />
@@ -91,14 +93,21 @@ export function Layout() {
       )}
 
       {/* Barra inferior (móvil) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200/70 bg-white/85 backdrop-blur-xl dark:border-white/[.06] dark:bg-ink-950/85 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav className="hide-on-kb fixed inset-x-0 bottom-0 z-30 border-t border-ink-200/70 bg-white/85 backdrop-blur-xl dark:border-white/[.06] dark:bg-ink-950/85 lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto flex h-16 max-w-lg">
-          {MAIN.map((m) => (
-            <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => cx('flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition', isActive ? 'text-accent' : 'text-ink-400')}>
-              <m.icon size={22} />
-              {m.label}
-            </NavLink>
+          {MAIN.slice(0, 2).map((m) => (
+            <BottomLink key={m.to} m={m} />
           ))}
+          <div className="flex flex-1 items-start justify-center">
+            <button
+              onClick={() => nav('/asistente?grabar=1')}
+              aria-label="Hablar con LIFE OS"
+              className={cx('-mt-5 grid h-[60px] w-[60px] place-items-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 ring-4 ring-white transition active:scale-95 dark:ring-ink-950', loc.pathname === '/asistente' && 'bg-accent-deep')}
+            >
+              <Mic size={26} />
+            </button>
+          </div>
+          <BottomLink m={MAIN[2]} />
           <button onClick={() => setMore(true)} className={cx('flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium', moreActive ? 'text-accent' : 'text-ink-400')}>
             <span className="relative">
               <MoreHorizontal size={22} />
@@ -146,6 +155,15 @@ export function Layout() {
         </div>
       </Sheet>
     </div>
+  );
+}
+
+function BottomLink({ m }: { m: (typeof MAIN)[number] }) {
+  return (
+    <NavLink to={m.to} end={m.end} className={({ isActive }) => cx('flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition', isActive ? 'text-accent' : 'text-ink-400')}>
+      <m.icon size={22} />
+      {m.label}
+    </NavLink>
   );
 }
 

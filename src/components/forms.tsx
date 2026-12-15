@@ -3,7 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { db } from '../db/db';
 import { deleteGoal, deleteHabit, now, saveGoal, stamp } from '../db/repo';
-import type { Entry, Goal, Habit, LifeEvent, PillarId, Task, Transaction } from '../db/types';
+import type { Entry, Goal, GoalIndicator, Habit, LifeEvent, PillarId, Task, Transaction } from '../db/types';
+import { notifyCreated } from '../lib/notify';
+import { useNotifyPrefs } from '../hooks/useNotifyPrefs';
 import { COLLECTION_MAP, emptyEntry, type CollectionDef } from '../lib/collections';
 import { DAYS_SHORT, today } from '../lib/dates';
 import { compressImage } from '../lib/image';
@@ -98,8 +100,13 @@ export function TaskForm({ item, defaults, onClose }: { item?: Task; defaults?: 
     e.preventDefault();
     if (!t.title.trim()) return;
     const ok = await run(async () => {
+      if (t.reminder !== undefined && t.reminder !== null && (!t.date || !t.time)) throw new Error('para programar un aviso, indica fecha y hora');
       if (item) await db.tasks.put({ ...item, ...t, title: t.title.trim(), updatedAt: now() });
-      else await db.tasks.add(stamp({ ...t, title: t.title.trim() }));
+      else {
+        const created = stamp({ ...t, title: t.title.trim() });
+        await db.tasks.add(created);
+        void notifyCreated('task', created.title, created.pillar, `/tarea/${created.id}`);
+      }
     }, item ? 'Tarea actualizada' : 'Tarea creada');
     if (ok) onClose();
   };
@@ -129,6 +136,7 @@ export function TaskForm({ item, defaults, onClose }: { item?: Task; defaults?: 
             <Input type="time" value={t.time} onChange={(e) => up({ time: e.target.value })} />
           </Field>
         </div>
+        <ReminderField task={t} onChange={(reminder) => up({ reminder })} />
         <Field label="Objetivo asociado">
           <Select
             value={t.goalId ?? ''}
@@ -155,6 +163,41 @@ export function TaskForm({ item, defaults, onClose }: { item?: Task; defaults?: 
         )}
       </form>
     </Sheet>
+  );
+}
+
+const LEADS = [5, 10, 15, 30, 60, 120, 1440];
+export const leadLabel = (m: number) => (m >= 1440 && m % 1440 === 0 ? `${m / 1440} ${m === 1440 ? 'día' : 'días'} antes` : m >= 60 && m % 60 === 0 ? `${m / 60} ${m === 60 ? 'hora' : 'horas'} antes` : `${m} min antes`);
+
+function ReminderField({ task, onChange }: { task: Pick<Task, 'date' | 'time' | 'reminder'>; onChange: (v: number | null | undefined) => void }) {
+  const prefs = useNotifyPrefs();
+  const [custom, setCustom] = useState(task.reminder != null && !LEADS.includes(task.reminder));
+  const value = task.reminder === undefined ? 'def' : task.reminder === null ? 'none' : custom ? 'custom' : String(task.reminder);
+  const canRemind = !!task.date && !!task.time;
+  return (
+    <Field label="Aviso" hint={!canRemind ? 'Pon fecha y hora para poder recibir un aviso.' : !prefs.enabled ? 'Las notificaciones están desactivadas en Ajustes.' : undefined}>
+      <div className="flex gap-2">
+        <Select
+          aria-label="Aviso"
+          disabled={!canRemind}
+          value={canRemind ? value : 'none'}
+          onChange={(e) => {
+            const v = e.target.value;
+            setCustom(v === 'custom');
+            onChange(v === 'def' ? undefined : v === 'none' ? null : v === 'custom' ? (task.reminder ?? prefs.defaultLead) : Number(v));
+          }}
+          options={[
+            { value: 'def', label: `Predeterminado (${leadLabel(prefs.defaultLead)})` },
+            { value: 'none', label: 'Sin aviso' },
+            ...LEADS.map((m) => ({ value: String(m), label: leadLabel(m) })),
+            { value: 'custom', label: 'Personalizado…' },
+          ]}
+        />
+        {custom && canRemind && (
+          <Input type="number" min={1} max={10080} inputMode="numeric" aria-label="Minutos antes" className="!w-28" value={task.reminder ?? ''} onChange={(e) => onChange(Math.max(1, Math.min(10080, Number(e.target.value) || 1)))} />
+        )}
+      </div>
+    </Field>
   );
 }
 
@@ -205,6 +248,12 @@ export function GoalForm({ item, defaults, onClose }: { item?: Goal; defaults?: 
       const full: Goal = item ? { ...item, ...g, nextActions: actions, title: g.title.trim() } : { ...stamp({ ...g, nextActions: actions, title: g.title.trim() }) };
       if (full.dueDate && full.startDate && full.dueDate < full.startDate) throw new Error('la fecha límite es anterior a la de inicio');
       await saveGoal(full, note.trim() || undefined);
+      if (full.pillarMain) {
+        // solo puede haber un objetivo principal por pilar
+        const others = await db.goals.filter((x) => x.pillar === full.pillar && x.id !== full.id && !!x.pillarMain).toArray();
+        for (const o of others) await db.goals.update(o.id, { pillarMain: false });
+      }
+      if (!item) void notifyCreated('goal', full.title, full.pillar, `/objetivos/${full.id}`);
     }, item ? 'Objetivo actualizado' : 'Objetivo creado');
     if (ok) onClose();
   };
@@ -248,6 +297,32 @@ export function GoalForm({ item, defaults, onClose }: { item?: Goal; defaults?: 
             <Input type="date" value={g.dueDate} onChange={(e) => up({ dueDate: e.target.value })} />
           </Field>
         </div>
+        <label className="flex items-center justify-between rounded-xl bg-ink-50 px-3.5 py-3 dark:bg-white/[.04]">
+          <span className="text-[15px]">Objetivo principal de {PILLARS.find((p) => p.id === g.pillar)?.short ?? 'su pilar'}</span>
+          <Toggle label="Objetivo principal del pilar" checked={!!g.pillarMain} onChange={(v) => up({ pillarMain: v })} />
+        </label>
+        <IndicatorsEditor value={g.indicators ?? []} onChange={(indicators) => up({ indicators })} />
+        <Field label="Objetivos relacionados (opcional)" hint="Por ejemplo, un ahorro vinculado a un viaje.">
+          <div className="space-y-1.5">
+            {(g.linkedGoalIds ?? []).map((id) => {
+              const x = goals.find((y) => y.id === id);
+              return (
+                <div key={id} className="flex items-center gap-2 rounded-xl bg-ink-50 px-3 py-2 text-[15px] dark:bg-white/[.04]">
+                  <span className="flex-1">{x ? x.title : 'Objetivo eliminado'}</span>
+                  <button type="button" aria-label="Quitar relación" onClick={() => up({ linkedGoalIds: (g.linkedGoalIds ?? []).filter((y) => y !== id) })} className="text-ink-400">
+                    <X size={16} />
+                  </button>
+                </div>
+              );
+            })}
+            <Select
+              aria-label="Añadir objetivo relacionado"
+              value=""
+              onChange={(e) => e.target.value && up({ linkedGoalIds: [...(g.linkedGoalIds ?? []), e.target.value] })}
+              options={[{ value: '', label: 'Vincular con…' }, ...goals.filter((x) => x.id !== item?.id && !(g.linkedGoalIds ?? []).includes(x.id)).map((x) => ({ value: x.id, label: x.title }))]}
+            />
+          </div>
+        </Field>
         <Field label="Objetivo superior (opcional)" hint="Divide objetivos grandes en objetivos más pequeños.">
           <Select
             value={g.parentId ?? ''}
@@ -306,6 +381,39 @@ export function GoalForm({ item, defaults, onClose }: { item?: Goal; defaults?: 
         </div>
       </form>
     </Sheet>
+  );
+}
+
+function IndicatorsEditor({ value, onChange }: { value: GoalIndicator[]; onChange: (v: GoalIndicator[]) => void }) {
+  const [text, setText] = useState('');
+  const [kind, setKind] = useState<GoalIndicator['kind']>('resultado');
+  const add = () => {
+    if (!text.trim()) return;
+    onChange([...value, { kind, text: text.trim() }]);
+    setText('');
+  };
+  return (
+    <div>
+      <span className="mb-1.5 block text-[13px] font-medium text-ink-500 dark:text-ink-300">Indicadores (opcional)</span>
+      <div className="space-y-1.5">
+        {value.map((ind, i) => (
+          <div key={i} className="flex items-center gap-2 rounded-xl bg-ink-50 px-3 py-2 text-[15px] dark:bg-white/[.04]">
+            <span className="text-xs text-ink-400">{ind.kind === 'actividad' ? 'Actividad' : 'Resultado'}</span>
+            <span className="flex-1">{ind.text}</span>
+            <button type="button" aria-label="Quitar indicador" onClick={() => onChange(value.filter((_, j) => j !== i))} className="text-ink-400">
+              <X size={16} />
+            </button>
+          </div>
+        ))}
+        <div className="flex gap-2">
+          <Select aria-label="Tipo de indicador" className="!w-32 shrink-0" value={kind} onChange={(e) => setKind(e.target.value as GoalIndicator['kind'])} options={[{ value: 'actividad', label: 'Actividad' }, { value: 'resultado', label: 'Resultado' }]} />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="p. ej. 5 llamadas" aria-label="Indicador" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())} />
+          <Button type="button" variant="secondary" aria-label="Añadir indicador" onClick={add}>
+            <Plus size={18} />
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

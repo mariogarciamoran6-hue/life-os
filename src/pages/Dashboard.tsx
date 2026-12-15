@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookHeart, Inbox, CalendarClock, ChevronRight, Flame, Info, Plus, Sparkles, Star, Target } from 'lucide-react';
+import { BookHeart, Inbox, CalendarClock, Flame, Info, Plus, Sparkles, Star, Target } from 'lucide-react';
 import { db } from '../db/db';
 import { HabitRow, sortTasks, TaskList } from '../components/items';
 import { useEditor } from '../components/forms';
@@ -10,9 +10,10 @@ import { useSettings } from '../hooks/useSettings';
 import { COLLECTION_MAP, isDone } from '../lib/collections';
 import { addDays, fmtLong, greeting, nextYearly, relDay, today } from '../lib/dates';
 import { loadDemo } from '../lib/demo';
-import { computeIndex, DEFAULT_WEIGHTS, goalProgress, isHabitDue, pillarSummaries, type IndexWeights } from '../lib/metrics';
+import { computeIndex, DEFAULT_WEIGHTS, goalProgress, isHabitDue, type IndexWeights } from '../lib/metrics';
 import { PILLAR_MAP, PILLARS } from '../lib/pillars';
 import { TopThree } from './Planner';
+import { PillarBoard } from '../components/PillarBoard';
 
 interface Upcoming {
   id: string;
@@ -31,7 +32,6 @@ export function Dashboard() {
   const logs = useLiveQuery(() => db.habitLogs.where('date').aboveOrEqual(addDays(today(), -60)).toArray(), []) ?? [];
   const events = useLiveQuery(() => db.events.toArray(), []) ?? [];
   const datedEntries = useLiveQuery(() => db.entries.where('kind').anyOf(['entregas', 'planes', 'viajes', 'experiencias']).toArray(), []) ?? [];
-  const recent = useLiveQuery(() => db.entries.orderBy('date').reverse().limit(300).toArray(), []) ?? [];
   const open = useEditor();
   const nav = useNavigate();
   const [explain, setExplain] = useState(false);
@@ -41,7 +41,6 @@ export function Dashboard() {
   if (!s.onboarded && !s.name) return <Welcome />;
 
   const index = computeIndex(goals, tasks, habits, logs, s.weights);
-  const sums = pillarSummaries(goals, tasks, recent);
   const main = goals.find((g) => g.id === s.mainGoalId);
   const active = goals.filter((g) => g.status === 'activo' && !g.parentId).sort((a, b) => ({ alta: 0, media: 1, baja: 2 })[a.priority] - ({ alta: 0, media: 1, baja: 2 })[b.priority] || (a.dueDate || '9').localeCompare(b.dueDate || '9'));
   const todayTasks = tasks.filter((x) => x.date === t && x.topDate !== t).sort(sortTasks);
@@ -69,6 +68,10 @@ export function Dashboard() {
         </h1>
       </header>
 
+      <SectionTitle action={<Link to="/estadisticas" className="text-sm font-medium text-accent">Estadísticas</Link>}>Mis 8 pilares</SectionTitle>
+      <PillarBoard goals={goals} tasks={tasks} globalMainId={s.mainGoalId} />
+
+      <SectionTitle>Resumen</SectionTitle>
       {/* Índice general + objetivo principal */}
       <div className="grid gap-3 sm:grid-cols-2">
         <Card>
@@ -196,28 +199,6 @@ export function Dashboard() {
       ) : (
         <Empty icon={<Target size={26} />} title="Sin objetivos activos" action={<Button size="sm" onClick={() => open({ type: 'goal' })}>Crear objetivo</Button>} />
       )}
-
-      <SectionTitle action={<Link to="/estadisticas" className="text-sm font-medium text-accent">Estadísticas</Link>}>Los 8 pilares</SectionTitle>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PILLARS.map((p) => {
-          const sm = sums[p.id];
-          const stale = !sm.lastActivity || sm.lastActivity < new Date(Date.now() - 14 * 864e5).toISOString();
-          return (
-            <Card key={p.id} as="button" onClick={() => nav(`/pilar/${p.id}`)} className="!p-3">
-              <div className="flex items-center justify-between">
-                <PillarIcon pillar={p.id} size={32} />
-                <ChevronRight size={16} className="text-ink-300" />
-              </div>
-              <p className="mt-2 text-sm font-semibold">{p.short}</p>
-              <p className="text-[11px] text-ink-400">
-                {sm.activeGoals} obj. · {sm.pendingTasks} tareas
-              </p>
-              <ProgressBar value={sm.avgProgress ?? 0} color={p.color} height={4} className="mt-2" />
-              {stale && <p className="mt-1.5 text-[10px] font-medium text-amber-500">Sin actividad reciente</p>}
-            </Card>
-          );
-        })}
-      </div>
 
       {explain && <IndexExplain onClose={() => setExplain(false)} />}
     </div>

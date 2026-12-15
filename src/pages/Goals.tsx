@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, CircleDot, ListPlus, Pause, Pencil, Play, Plus, Star, Target, Trash2 } from 'lucide-react';
 import { db } from '../db/db';
 import { deleteGoal, saveGoal } from '../db/repo';
@@ -206,6 +206,39 @@ export function GoalDetail() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Por qué lo quiero</p>
               <p className="mt-1 whitespace-pre-wrap text-[15px]">{goal.why}</p>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {((goal.indicators?.length ?? 0) > 0 || (goal.linkedGoalIds?.length ?? 0) > 0) && (
+        <Card className="mt-3 space-y-3">
+          {(goal.indicators?.length ?? 0) > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Indicadores</p>
+              <ul className="mt-1 space-y-1 text-[15px]">
+                {goal.indicators!.map((ind, i) => (
+                  <li key={i}>
+                    <span className="text-xs text-ink-400">{ind.kind === 'actividad' ? 'Actividad · ' : 'Resultado · '}</span>
+                    {ind.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {(goal.linkedGoalIds?.length ?? 0) > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">Objetivos relacionados</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {goal.linkedGoalIds!.map((id) => {
+                  const g = goals.find((x) => x.id === id);
+                  return g ? (
+                    <Link key={id} to={`/objetivos/${id}`} className="rounded-lg px-2 py-1 text-sm font-medium" style={{ background: `${PILLAR_MAP[g.pillar].color}22`, color: PILLAR_MAP[g.pillar].color }}>
+                      {g.title}
+                    </Link>
+                  ) : null;
+                })}
+              </div>
             </div>
           )}
         </Card>

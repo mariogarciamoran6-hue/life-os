@@ -38,6 +38,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // notificaciones push y apertura de la tarea al pulsarlas
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

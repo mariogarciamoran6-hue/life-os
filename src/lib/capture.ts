@@ -8,6 +8,7 @@ import type { Capture, CaptureKind, JournalEntry, PillarId, ProposalType } from 
 import { classify } from './classify';
 import { COLLECTION_MAP, emptyEntry } from './collections';
 import { addDays, today, toKey } from './dates';
+import { notifyCreated } from './notify';
 import { ackInbox, fetchInbox, getServer } from './api';
 
 export const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
@@ -161,11 +162,13 @@ export async function saveTo(input: SaveInput): Promise<Saved> {
     case 'tarea': {
       const t = stamp({ title, notes: body, pillar: input.pillar, priority: 'media' as const, date: input.date ?? '', time: input.time ?? '', done: false });
       await db.tasks.add(t);
+      void notifyCreated('task', t.title, t.pillar, `/tarea/${t.id}`);
       return { savedTo: `tasks:${t.id}`, route: '/planificador', label: 'Tarea creada' };
     }
     case 'objetivo': {
       const g = stamp({ title, description: body, pillar: input.pillar, priority: 'media' as const, horizon: 'medio' as const, status: 'activo' as const, startDate: today(), dueDate: '', progressMode: 'manual' as const, progress: 0, why: '', nextActions: [], history: [] });
       await saveGoal(g);
+      void notifyCreated('goal', g.title, g.pillar, `/objetivos/${g.id}`);
       return { savedTo: `goals:${g.id}`, route: `/objetivos/${g.id}`, label: 'Objetivo creado' };
     }
     case 'cambio-objetivo': {

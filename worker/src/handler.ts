@@ -1,6 +1,8 @@
 import { classify, KIND_LABEL, normalize } from '../../src/lib/classify';
 import type { AIProvider } from './ai';
-import { analysisUser, ANALYSIS_SCHEMA, ANALYSIS_SYSTEM, ASK_SYSTEM, type AnalysisContext } from './prompts';
+import { allowedEndpoint, type PushSubscriptionJSON } from './push';
+import { MAX_REMINDERS, type PushStore, type Reminder } from './reminders';
+import { INTERPRET_SCHEMA, INTERPRET_SYSTEM, interpretUser, analysisUser, ANALYSIS_SCHEMA, ANALYSIS_SYSTEM, ASK_SYSTEM, type AnalysisContext } from './prompts';
 
 /** Elemento de la bandeja temporal del servidor. Se borra cuando la app confirma que lo ha recibido. */
 export interface InboxItem {
@@ -22,7 +24,7 @@ export interface Store {
 export interface Ctx {
   token: string | undefined;
   allowedOrigins: string[];
-  store: Store;
+  store: Store & PushStore;
   ai: AIProvider | null;
   now?: () => Date;
 }
@@ -152,6 +154,11 @@ async function transcribeOrFail(ai: AIProvider | null, audio: { bytes: Uint8Arra
   return text.slice(0, LIMITS.transcriptChars);
 }
 
+function validDevice(d: string | undefined): string {
+  if (!d || !/^[a-z0-9-]{8,64}$/.test(d)) throw new HttpError(400, 'Identificador de dispositivo no válido.');
+  return d;
+}
+
 export async function handle(req: Request, ctx: Ctx): Promise<Response> {
   const url = new URL(req.url);
   const origin = req.headers.get('Origin');
@@ -256,6 +263,77 @@ export async function handle(req: Request, ctx: Ctx): Promise<Response> {
           throw new HttpError(502, `No se ha podido responder: ${(e as Error).message}`);
         }
         return json({ ok: true, answer, modelo: ctx.ai.name }, 200, h);
+      }
+
+      case 'POST /v1/interpret': {
+        await aiQuota();
+        if (!ctx.ai) throw new HttpError(503, 'La interpretación con IA no está configurada en el servidor.');
+        const body = (await req.json().catch(() => null)) as { text?: string; today?: string; goals?: string[] } | null;
+        const text = body?.text?.trim() ?? '';
+        if (text.length < 3) throw new HttpError(400, 'No se ha entendido ninguna instrucción.');
+        if (text.length > LIMITS.textChars) throw new HttpError(413, 'La instrucción es demasiado larga.');
+        let result: unknown;
+        try {
+          result = await ctx.ai.json(INTERPRET_SYSTEM, interpretUser(text, body?.today ?? now.toISOString().slice(0, 10), (body?.goals ?? []).slice(0, 40)), INTERPRET_SCHEMA);
+        } catch (e) {
+          throw new HttpError(502, `No se ha podido interpretar: ${(e as Error).message}`);
+        }
+        return json({ ok: true, result, modelo: ctx.ai.name }, 200, h);
+      }
+
+      // --- notificaciones push ---
+      case 'GET /v1/push/key':
+        return json({ ok: true, publicKey: (await ctx.store.vapid()).publicKey }, 200, h);
+
+      case 'POST /v1/push/subscribe': {
+        const body = (await req.json().catch(() => null)) as { device?: string; subscription?: PushSubscriptionJSON } | null;
+        const device = validDevice(body?.device);
+        const sub = body?.subscription;
+        if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) throw new HttpError(400, 'Suscripción no válida.');
+        if (!allowedEndpoint(sub.endpoint)) throw new HttpError(400, 'Servicio de notificaciones no reconocido.');
+        await ctx.store.subscribe(device, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
+        await ctx.store.setError(device, null);
+        return json({ ok: true }, 200, h);
+      }
+
+      case 'POST /v1/push/unsubscribe': {
+        const body = (await req.json().catch(() => null)) as { device?: string } | null;
+        await ctx.store.unsubscribe(validDevice(body?.device));
+        await ctx.store.schedule();
+        return json({ ok: true }, 200, h);
+      }
+
+      case 'POST /v1/push/sync': {
+        const body = (await req.json().catch(() => null)) as { device?: string; reminders?: unknown } | null;
+        const device = validDevice(body?.device);
+        const list = Array.isArray(body?.reminders) ? body!.reminders : null;
+        if (!list) throw new HttpError(400, 'Falta la lista de recordatorios.');
+        if (list.length > MAX_REMINDERS) throw new HttpError(413, `Como máximo ${MAX_REMINDERS} recordatorios.`);
+        const clean: Reminder[] = list.map((r) => {
+          const x = r as Partial<Reminder>;
+          if (typeof x.id !== 'string' || !x.id || x.id.length > 80 || x.id.startsWith('prueba')) throw new HttpError(400, 'Recordatorio con identificador no válido.');
+          if (typeof x.fireAt !== 'number' || !Number.isFinite(x.fireAt)) throw new HttpError(400, 'Recordatorio con hora no válida.');
+          if (typeof x.url !== 'string' || !/^\.?\/?#\//.test(x.url)) throw new HttpError(400, 'Recordatorio con enlace no válido.');
+          return { id: x.id, fireAt: Math.round(x.fireAt), title: String(x.title ?? 'LIFE OS').slice(0, 120), body: String(x.body ?? '').slice(0, 300), url: x.url.slice(0, 200) };
+        });
+        const pending = await ctx.store.syncReminders(device, clean);
+        await ctx.store.schedule();
+        return json({ ok: true, pendientes: pending }, 200, h);
+      }
+
+      case 'GET /v1/push/status':
+        return json({ ok: true, ...(await ctx.store.status(validDevice(url.searchParams.get('device') ?? undefined))) }, 200, h);
+
+      case 'POST /v1/push/test': {
+        const body = (await req.json().catch(() => null)) as { device?: string; delaySec?: number } | null;
+        const device = validDevice(body?.device);
+        const st = await ctx.store.status(device);
+        if (!st.subscribed) throw new HttpError(409, 'Este dispositivo no tiene las notificaciones activadas en el servidor.');
+        const delay = Math.max(0, Math.min(600, Math.round(body?.delaySec ?? 0)));
+        const fireAt = now.getTime() + delay * 1000;
+        await ctx.store.addTest(device, { id: `prueba-${fireAt}`, fireAt, title: 'LIFE OS · prueba', body: 'Las notificaciones funcionan. Así te llegarán los recordatorios de tus tareas.', url: './#/ajustes' });
+        await ctx.store.schedule();
+        return json({ ok: true, fireAt }, 200, h);
       }
 
       case 'GET /v1/inbox':

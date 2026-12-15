@@ -4,6 +4,7 @@ import type { DayAnalysis, JournalEntry, PillarId, Proposal, TomorrowItem } from
 import { analyzeRemote } from './api';
 import { localAnalysis, verifyAnalysis } from './analysis';
 import { saveTo } from './capture';
+import { notifyCreated } from './notify';
 import { addDays, diffDays, today } from './dates';
 
 export async function createDraft(opts: { transcript: string; source: JournalEntry['source']; date?: string; audio?: Blob; durationSec?: number }): Promise<string> {
@@ -70,6 +71,7 @@ export async function planTomorrow(entry: JournalEntry, item: TomorrowItem) {
   const date = addDays(entry.date, 1);
   const t = stamp({ title: item.text, notes: item.reason ? `Del diario: ${item.reason}` : 'Propuesto desde el diario', pillar: item.pillar, priority: 'media' as const, date, time: item.time, done: false });
   await db.tasks.add(t);
+  void notifyCreated('task', t.title, t.pillar, `/tarea/${t.id}`);
   await updateAnalysis(entry.id, (a) => ({ ...a, tomorrow: a.tomorrow.map((x) => (x.id === item.id ? { ...item, status: 'planificada', taskId: t.id } : x)) }));
   return t.id;
 }
