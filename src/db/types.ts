@@ -43,6 +43,18 @@ export interface Goal extends Base {
   nextActions: string[];
   parentId?: string;
   history: GoalHistoryEntry[];
+  /** objetivo principal de su pilar (se muestra destacado en el inicio) */
+  pillarMain?: boolean;
+  /** indicadores que la persona ha indicado (actividad / resultado) */
+  indicators?: GoalIndicator[];
+  /** objetivos relacionados (p. ej. ahorro ↔ viaje) */
+  linkedGoalIds?: string[];
+}
+
+export interface GoalIndicator {
+  kind: 'actividad' | 'resultado';
+  text: string;
+  target?: number;
 }
 
 export interface Task extends Base {
@@ -58,6 +70,8 @@ export interface Task extends Base {
   projectId?: string;
   /** fecha (YYYY-MM-DD) en la que la tarea es una de "Mis 3 prioridades" */
   topDate?: string;
+  /** minutos de antelación del recordatorio. undefined = predeterminado; null = sin aviso */
+  reminder?: number | null;
 }
 
 export interface Habit extends Base {

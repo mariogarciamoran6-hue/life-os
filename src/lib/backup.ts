@@ -1,3 +1,4 @@
+import { disableNotifications } from './notify';
 import { db, DATA_TABLES, type DataTable } from '../db/db';
 import { now, uid } from '../db/repo';
 import type { Snapshot } from '../db/types';
@@ -73,6 +74,8 @@ export async function restoreBackup(b: BackupFile, mode: 'replace' | 'merge'): P
 }
 
 export async function wipeAll(): Promise<void> {
+  // cancelar en el servidor los recordatorios de este dispositivo antes de borrar
+  await disableNotifications().catch(() => {});
   await db.transaction('rw', [...DATA_TABLES.map((t) => db.table(t)), db.snapshots, db.audio], async () => {
     for (const t of DATA_TABLES) await db.table(t).clear();
     await db.snapshots.clear();
@@ -80,6 +83,8 @@ export async function wipeAll(): Promise<void> {
   });
   try {
     localStorage.removeItem('lifeos-server');
+    localStorage.removeItem('lifeos-reminders-hash');
+    localStorage.removeItem('lifeos-reminders-state');
   } catch {
     /* sin almacenamiento local */
   }

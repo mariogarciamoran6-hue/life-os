@@ -69,6 +69,7 @@ export function useRecorder() {
         const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const ctx = new Ctx();
         audioCtx.current = ctx;
+        void ctx.resume?.().catch(() => {});
         const an = ctx.createAnalyser();
         an.fftSize = 512;
         ctx.createMediaStreamSource(s).connect(an);

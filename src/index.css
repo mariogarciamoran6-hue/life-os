@@ -12,9 +12,18 @@
     background: #0d0f14;
     color-scheme: dark;
   }
+  html {
+    /* al enfocar un campo o saltar a un ancla, dejar sitio para la barra superior y la inferior / teclado */
+    scroll-padding-top: calc(env(safe-area-inset-top) + 16px);
+    scroll-padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom) + 96px);
+  }
   body {
     @apply font-sans antialiased;
     overscroll-behavior-y: none;
+  }
+  /* con el teclado abierto, las barras fijas inferiores se ocultan para no tapar el formulario */
+  html[data-kb] .hide-on-kb {
+    display: none !important;
   }
   input[type='date'],
   input[type='time'] {

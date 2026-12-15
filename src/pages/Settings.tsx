@@ -4,6 +4,7 @@ import { Database, Download, HardDrive, History, Moon, Shield, Smartphone, Spark
 import { db } from '../db/db';
 import { PageHeader } from '../components/Layout';
 import { ServerSettings } from '../components/ServerSettings';
+import { NotificationSettings } from '../components/NotificationSettings';
 import { Button, Card, cx, Field, Input, SectionTitle, Sheet, useUI } from '../components/ui';
 import { useSettings } from '../hooks/useSettings';
 import { backupFilename, BackupError, buildBackup, countRows, createSnapshot, parseBackup, restoreBackup, shareOrDownload, wipeAll, type BackupFile } from '../lib/backup';
@@ -223,6 +224,8 @@ export function SettingsPage() {
       </Card>
 
       <InstallCard />
+
+      <NotificationSettings />
 
       <ServerSettings />
 

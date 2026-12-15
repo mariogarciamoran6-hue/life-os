@@ -1,3 +1,4 @@
+import { lockScroll } from '../hooks/useViewport';
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { PILLAR_MAP } from '../lib/pillars';
@@ -276,26 +277,29 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlock = lockScroll();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, [open, onClose]);
   if (!open) return null;
+  // La hoja ocupa exactamente el área visible (visual viewport): con el teclado abierto, el pie con
+  // «Guardar» queda justo encima del teclado y el contenido se desplaza dentro de la hoja.
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-x-0 z-50 flex items-end justify-center sm:items-center" style={{ top: 'var(--vv-top, 0px)', height: 'var(--vvh, 100dvh)' }} role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 animate-fadeIn bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative flex max-h-[92dvh] w-full animate-sheetUp flex-col rounded-t-3xl bg-white shadow-2xl dark:bg-ink-850 sm:max-w-lg sm:rounded-3xl">
-        <div className="flex items-center justify-between px-5 pb-2 pt-4">
+      <div className="relative flex w-full animate-sheetUp flex-col rounded-t-3xl bg-white shadow-2xl dark:bg-ink-850 sm:max-w-lg sm:rounded-3xl" style={{ maxHeight: 'calc(var(--vvh, 100dvh) - max(env(safe-area-inset-top), 12px))' }}>
+        <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
           <h3 className="text-lg font-semibold">{title}</h3>
           <IconButton label="Cerrar" onClick={onClose} className="-mr-2">
             <X size={20} />
           </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
-        {footer && <div className="flex gap-2 border-t border-ink-100 px-5 pt-3 pb-safe dark:border-white/[.06]">{footer}</div>}
+        <div data-sheet-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4" style={{ scrollPaddingTop: 16, scrollPaddingBottom: 16, WebkitOverflowScrolling: 'touch' }}>
+          {children}
+        </div>
+        {footer && <div className="flex shrink-0 gap-2 border-t border-ink-100 px-5 pt-3 pb-safe dark:border-white/[.06]">{footer}</div>}
       </div>
     </div>
   );
