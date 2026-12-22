@@ -1,0 +1,6 @@
+{
+  "name": "mi-control-financiero",
+  "private": true,
+  "scripts": { "build": "./build.sh", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.173.1" }
+}

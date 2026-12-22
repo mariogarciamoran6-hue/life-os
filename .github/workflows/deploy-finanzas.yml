@@ -1,0 +1,35 @@
+name: Publicar Mi Control Financiero (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+    paths: ['finanzas/**', '.github/workflows/deploy-finanzas.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Comprobar configuración
+        id: check
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Faltan los secretos CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generar la página
+        working-directory: finanzas
+        run: ./build.sh
+      - name: Desplegar en Cloudflare
+        working-directory: finanzas
+        run: npx --yes wrangler@4 deploy
