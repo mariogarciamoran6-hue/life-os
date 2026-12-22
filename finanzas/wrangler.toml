@@ -1,0 +1,12 @@
+# Mi Control Financiero: web estática en Cloudflare Workers (plan gratuito).
+# Independiente de LIFE OS: otro nombre, otra dirección y otros datos.
+# No hay servidor ni base de datos: cada persona guarda sus datos en su propio dispositivo.
+name = "mi-control-financiero"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+
+[observability]
+enabled = false
